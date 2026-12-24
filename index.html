@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ops Floor Toolkit: interactive shift rate, Pareto/DPMO, metric bridge and staffing what-if demo.">
+<title>Ops Floor Toolkit · Browser Demo</title>
+<style>
+  :root { --bg:#0B1220; --card:#14203A; --card2:#1B2A4A; --line:#2C3E63; --text:#FFF; --muted:#C3CEE3;
+          --accent:#FF9F0A; --ok:#34D399; --okbg:rgba(52,211,153,.15); --bad:#F87171; --badbg:rgba(248,113,113,.15); --input:#1E3A8A; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing:-.5px; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0 0 14px; font-weight: 600; }
+  .banner { background: #3B2A05; border: 1px solid var(--accent); color: #FFD58A; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; margin-bottom: 14px; }
+  nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+  @media (min-width: 720px) { nav { grid-template-columns: repeat(4, 1fr); } }
+  nav button { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  nav button[aria-pressed="true"] { background: var(--accent); color: #0B1220; border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 4px solid #FFF; outline-offset: 2px; }
+  section.panel { display: none; }
+  section.panel.on { display: block; }
+  h2 { font-size: 24px; margin: 4px 0 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (min-width: 720px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .kpi .l { font-size: 13px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .kpi .v { font-size: 30px; font-weight: 800; margin-top: 4px; letter-spacing: -.5px; }
+  .kpi.ok .v { color: var(--ok); } .kpi.bad .v { color: var(--bad); }
+  .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { background: var(--card2); font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  th:first-child, td:first-child { text-align: left; font-weight: 700; }
+  tr.total td { font-weight: 800; background: var(--card2); }
+  input[type=number] { width: 92px; min-height: 40px; font: inherit; font-size: 16px; font-weight: 700; text-align: right; color: #DBEAFE; background: #172554; border: 2px solid #3B82F6; border-radius: 8px; padding: 4px 6px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 14px; }
+  .pill.ok { background: var(--okbg); color: var(--ok); } .pill.bad { background: var(--badbg); color: var(--bad); }
+  .params { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+  @media (min-width: 720px) { .params { grid-template-columns: repeat(4, 1fr); } }
+  .params label { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+  .bar { height: 18px; background: var(--accent); border-radius: 6px; min-width: 2px; }
+  .callout { background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 16px; font-size: 19px; line-height: 1.4; font-weight: 700; margin-top: 14px; }
+  .kpi.action .v { font-size: 22px; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 24px; text-align: center; }
+  .swipe { display: none; color: var(--muted); font-size: 14px; font-weight: 700; margin: -4px 0 8px; }
+  @media (max-width: 719px) { .swipe { display: block; } }
+  .reset { margin: 10px 0 0; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📊 Ops Floor Toolkit</h1>
+  <p class="sub">Shift rate · Pareto &amp; DPMO · Metric bridge · Staffing what-if — edit any blue cell and everything recalculates.</p>
+  <div class="banner">EXAMPLE DATA — all numbers are illustrative placeholders, not real site data.</div>
+  <nav role="group" aria-label="Tools">
+    <button type="button" data-tab="rate" aria-pressed="true">Shift Rate &amp; Labor</button>
+    <button type="button" data-tab="pareto" aria-pressed="false">Pareto &amp; DPMO</button>
+    <button type="button" data-tab="bridge" aria-pressed="false">Metric Bridge</button>
+    <button type="button" data-tab="whatif" aria-pressed="false">What-If Simulator</button>
+  </nav>
+
+  <section class="panel on" id="rate"><h2>Shift Rate &amp; Labor</h2><div class="kpis" id="rateKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="rateTable"></table></div></section>
+  <section class="panel" id="pareto"><h2>Pareto &amp; DPMO</h2><div class="params" id="paretoParams"></div><div class="kpis" id="paretoKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="paretoTable"></table></div></section>
+  <section class="panel" id="bridge"><h2>Metric Bridge &amp; Stand-Up Callout</h2><div class="params" id="bridgeParams"></div><div class="kpis" id="bridgeKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="bridgeTable"></table></div><div class="callout" id="bridgeCallout"></div></section>
+  <section class="panel" id="whatif"><h2>Shift Staffing &amp; Call-Out What-If</h2><div class="params" id="whatifParams"></div><div class="kpis" id="whatifKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="whatifTable"></table></div></section>
+
+  <button type="button" class="reset" id="reset">↺ Reset example data</button>
+  <footer>Runs entirely in your browser · no data leaves this page · companion to the Excel workbooks in <code>workbooks/</code></footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Sample data (mirrors the Excel workbooks) ----------
+  var DEFAULTS = {
+    rate: [
+      { path: "Stow", type: "Direct", ph: 180, ah: 172, units: 44720, target: 250 },
+      { path: "Pick", type: "Direct", ph: 220, ah: 232, units: 66120, target: 300 },
+      { path: "Pack Singles", type: "Direct", ph: 140, ah: 138, units: 13110, target: 90 },
+      { path: "Pack Multi", type: "Direct", ph: 100, ah: 108, units: 18360, target: 180 },
+      { path: "Dock / Ship", type: "Direct", ph: 120, ah: 118, units: 35400, target: 295 },
+      { path: "Problem Solve", type: "Indirect", ph: 40, ah: 48, units: 0, target: 0 },
+      { path: "Water Spider", type: "Indirect", ph: 50, ah: 50, units: 0, target: 0 }
+    ],
+    pareto: { volume: 125000, targetDpmo: 3500, rows: [
+      { cat: "Missing Item", n: 165 }, { cat: "Damaged Item", n: 112 }, { cat: "Wrong Label", n: 78 },
+      { cat: "Scanner Jam", n: 54 }, { cat: "Belt Stoppage", n: 41 }, { cat: "Overages", n: 26 },
+      { cat: "Mis-sort", n: 16 }, { cat: "Other", n: 8 } ] },
+    bridge: { metric: "Pack Singles UPH", period: "Week 12 - Example", target: 90, actual: 83.5, rows: [
+      { driver: "SLAM Line 2 Conveyor Jam (22 min)", impact: -3.2 },
+      { driver: "New Hire Learning Curve (6 AAs)", impact: -2.1 },
+      { driver: "Box-Size Mix Shift (Heavy Non-Con)", impact: -1.7 },
+      { driver: "Tote Staging Layout Fix (Offset)", impact: 0.5 } ] },
+    whatif: { hours: 10, shock: 5, baseline: 8, buffer: 5, rows: [
+      { path: "Stow", planned: 22, calls: 3, share: 0, uph: 260, vol: 54000 },
+      { path: "Pick", planned: 28, calls: 2, share: 1, uph: 320, vol: 82000 },
+      { path: "Pack Singles", planned: 18, calls: 1, share: -1, uph: 185, vol: 28500 },
+      { path: "Pack Multi", planned: 16, calls: 1, share: 0, uph: 150, vol: 21000 },
+      { path: "Dock / Ship", planned: 14, calls: 2, share: 0, uph: 210, vol: 26000 },
+      { path: "Problem Solve / Indirect", planned: 8, calls: 0, share: 0, uph: 45, vol: 3200 } ] }
+  };
+  var data = JSON.parse(JSON.stringify(DEFAULTS));
+
+  // ---------- Pure calculation functions (same formulas as the workbooks) ----------
+  function div(a, b) { return b ? a / b : 0; }
+  function sum(arr, f) { return arr.reduce(function (s, x) { return s + f(x); }, 0); }
+
+  function calcRate(rows) {
+    var lines = rows.map(function (r) {
+      var uph = r.type === "Indirect" ? 0 : div(r.units, r.ah);
+      return { uph: uph, hoursVar: r.ah - r.ph, uphVar: r.target ? uph - r.target : 0, pct: r.target ? div(uph, r.target) : 0 };
+    });
+    var plannedH = sum(rows, function (r) { return r.ph; });
+    var actualH = sum(rows, function (r) { return r.ah; });
+    var directPlannedH = sum(rows, function (r) { return r.type === "Direct" ? r.ph : 0; });
+    var directActualH = sum(rows, function (r) { return r.type === "Direct" ? r.ah : 0; });
+    var indirectH = sum(rows, function (r) { return r.type === "Indirect" ? r.ah : 0; });
+    var units = sum(rows, function (r) { return r.units; });
+    var blendedTarget = div(sum(rows, function (r) { return r.ph * r.target; }), directPlannedH);
+    var blendedActual = div(units, directActualH);
+    return { lines: lines, plannedH: plannedH, actualH: actualH, hoursVar: actualH - plannedH,
+      hoursVarPct: div(actualH - plannedH, plannedH), units: units, blendedTarget: blendedTarget,
+      blendedActual: blendedActual, indirectPct: div(indirectH, actualH), directActualH: directActualH, indirectH: indirectH };
+  }
+
+  function calcPareto(p) {
+    var rows = p.rows.slice().sort(function (a, b) { return b.n - a.n; });
+    var total = sum(rows, function (r) { return r.n; });
+    var cum = 0;
+    var lines = rows.map(function (r) {
+      var share = div(r.n, total);
+      cum += share;
+      return { cat: r.cat, n: r.n, dpmo: div(r.n, p.volume) * 1e6, share: share, cum: cum, vital: cum <= 0.8 };
+    });
+    var dpmo = div(total, p.volume) * 1e6;
+    return { lines: lines, total: total, dpmo: dpmo, yieldPct: 1 - div(total, p.volume),
+      top3: sum(lines.slice(0, 3), function (l) { return l.share; }), vsTarget: dpmo - p.targetDpmo,
+      onTarget: dpmo <= p.targetDpmo, vitalCount: lines.filter(function (l) { return l.vital; }).length };
+  }
+
+  function calcBridge(b) {
+    var variance = b.actual - b.target;
+    var explained = sum(b.rows, function (r) { return r.impact; });
+    var unexplained = variance - explained;
+    var impacts = b.rows.map(function (r) { return r.impact; });
+    var top = null;
+    if (impacts.length) {
+      var pick = variance < 0 ? Math.min.apply(null, impacts) : Math.max.apply(null, impacts);
+      top = b.rows[impacts.indexOf(pick)];
+    }
+    var status = Math.abs(unexplained) < 0.01 ? "Balanced" : "Check Drivers";
+    return { variance: variance, pctToTarget: div(b.actual, b.target), explained: explained, unexplained: unexplained,
+      status: status, shares: b.rows.map(function (r) { return div(r.impact, variance); }), top: top };
+  }
+
+  function signed(n, d) { var s = n.toFixed(d); return n > 0 ? "+" + s : (n === 0 ? (0).toFixed(d) : s); }
+  function fmt(n, d) { return n.toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function pct(n, d) { return (n * 100).toFixed(d === undefined ? 1 : d) + "%"; }
+
+  function bridgeCallout(b, c) {
+    var top = c.top ? c.top.driver + " (" + signed(c.top.impact, 1) + ")" : "None logged";
+    return "[" + b.period + "] " + b.metric + ": Actual " + b.actual.toFixed(1) + " vs. Target " + b.target.toFixed(1) +
+      " (" + signed(c.variance, 1) + " variance, " + pct(c.pctToTarget) + " to target). Top driver: " + top + ". Bridge status: " + c.status + ".";
+  }
+
+  function calcWhatIf(w) {
+    var lines = w.rows.map(function (r) {
+      var eff = r.planned - r.calls + r.share;
+      var adj = r.vol * (1 + w.shock / 100);
+      var cap = eff * w.hours * r.uph;
+      var gap = cap - adj;
+      return { eff: eff, adj: adj, cap: cap, gap: gap, hoursNeeded: div(-gap, r.uph), short: gap < 0 };
+    });
+    var planned = sum(w.rows, function (r) { return r.planned; });
+    var calls = sum(w.rows, function (r) { return r.calls; });
+    var eff = sum(lines, function (l) { return l.eff; });
+    var cap = sum(lines, function (l) { return l.cap; });
+    var backlog = sum(lines, function (l) { return l.gap; });
+    var hoursGap = sum(lines, function (l) { return l.hoursNeeded; });
+    var callRate = div(calls, planned);
+    return { lines: lines, planned: planned, calls: calls, actual: planned - calls, hcGap: eff - planned, eff: eff,
+      volume: sum(lines, function (l) { return l.adj; }), capacity: cap, buffered: cap * (1 - w.buffer / 100),
+      backlog: backlog, hoursGap: hoursGap, callRate: callRate, vsBaseline: callRate - w.baseline / 100,
+      action: hoursGap > 10 ? "Call VET / Request Labor Share" : (hoursGap < -15 ? "Offer VTO" : "Hold / Rebalance Internal"),
+      tier: callRate >= 0.13 ? "Tier 3 (13%+): Escalate / VET" : (callRate >= 0.06 ? "Tier 2 (6-12%): Pull Backups + OM" : "Tier 1 (0-5%): Internal Rebalance"),
+      net: backlog < 0 ? "NET SHORTFALL" : "NET SURPLUS" };
+  }
+
+  // ---------- Rendering helpers ----------
+  function h(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  function $(id) { return document.getElementById(id); }
+  function numInput(value, onchange, label) {
+    var i = h("input", { type: "number", value: String(value), step: "any", "aria-label": label });
+    i.addEventListener("change", function () { var v = parseFloat(i.value); onchange(isNaN(v) ? 0 : v); });
+    return i;
+  }
+  function kpi(label, value, tone) {
+    return h("div", { class: "kpi" + (tone ? " " + tone : "") }, [h("div", { class: "l", text: label }), h("div", { class: "v", text: value })]);
+  }
+  function pill(text, ok) { return h("span", { class: "pill " + (ok ? "ok" : "bad"), text: text }); }
+  function fill(el, kids) { el.innerHTML = ""; kids.forEach(function (k) { el.appendChild(k); }); }
+  function row(cells, cls) {
+    return h("tr", { class: cls || "" }, cells.map(function (c) {
+      var td = h("td");
+      if (c instanceof Node) td.appendChild(c); else td.textContent = c;
+      return td;
+    }));
+  }
+  function head(cols) { return h("tr", {}, cols.map(function (c) { return h("th", { text: c }); })); }
+
+  // ---------- Panels ----------
+  function renderRate() {
+    var r = calcRate(data.rate);
+    fill($("rateKpis"), [
+      kpi("Planned / Actual Hours", fmt(r.plannedH) + " / " + fmt(r.actualH)),
+      kpi("Labor Variance", signed(r.hoursVar, 0) + " hrs (" + signed(r.hoursVarPct * 100, 1) + "%)"),
+      kpi("Blended UPH vs Target", r.blendedActual.toFixed(1) + " / " + r.blendedTarget.toFixed(1), r.blendedActual >= r.blendedTarget ? "ok" : "bad"),
+      kpi("Indirect Labor %", pct(r.indirectPct))
+    ]);
+    var t = $("rateTable");
+    fill(t, [head(["Process Path", "Type", "Planned Hrs", "Actual Hrs", "Hrs Var", "Units", "Target UPH", "Actual UPH", "% to Target"])]);
+    data.rate.forEach(function (d, i) {
+      var l = r.lines[i];
+      t.appendChild(row([d.path, d.type,
+        numInput(d.ph, function (v) { d.ph = v; renderRate(); }, d.path + " planned hours"),
+        numInput(d.ah, function (v) { d.ah = v; renderRate(); }, d.path + " actual hours"),
+        signed(l.hoursVar, 0),
+        numInput(d.units, function (v) { d.units = v; renderRate(); }, d.path + " units"),
+        d.type === "Indirect" ? "—" : numInput(d.target, function (v) { d.target = v; renderRate(); }, d.path + " target UPH"),
+        d.type === "Indirect" ? "—" : l.uph.toFixed(1),
+        d.type === "Indirect" || !d.target ? "—" : pill(pct(l.pct), l.pct >= 1)]));
+    });
+    t.appendChild(row(["Total / Shift", "All Paths", fmt(r.plannedH), fmt(r.actualH), signed(r.hoursVar, 0), fmt(r.units),
+      r.blendedTarget.toFixed(1), r.blendedActual.toFixed(1), pill(pct(div(r.blendedActual, r.blendedTarget)), r.blendedActual >= r.blendedTarget)], "total"));
+  }
+
+  function renderPareto() {
+    var p = data.pareto, r = calcPareto(p);
+    fill($("paretoParams"), [
+      h("label", {}, [h("span", { text: "Total units / opportunities" }), numInput(p.volume, function (v) { p.volume = v; renderPareto(); }, "Total units")]),
+      h("label", {}, [h("span", { text: "Target DPMO" }), numInput(p.targetDpmo, function (v) { p.targetDpmo = v; renderPareto(); }, "Target DPMO")])
+    ]);
+    fill($("paretoKpis"), [
+      kpi("Total Defects", fmt(r.total)),
+      kpi("Overall DPMO", fmt(r.dpmo), r.onTarget ? "ok" : "bad"),
+      kpi("Yield", pct(r.yieldPct, 2)),
+      kpi("Status", r.onTarget ? "On Target" : "Action Needed", r.onTarget ? "ok" : "bad")
+    ]);
+    var t = $("paretoTable");
+    fill(t, [head(["Category", "Defects", "", "DPMO", "% of Total", "Cumulative %", "80/20 Priority"])]);
+    var max = r.lines.length ? r.lines[0].n : 0;
+    r.lines.forEach(function (l) {
+      var src = p.rows.filter(function (x) { return x.cat === l.cat; })[0];
+      var bar = h("div", { class: "bar", style: "width:" + (max ? Math.round(l.n / max * 120) : 0) + "px" });
+      t.appendChild(row([l.cat, numInput(src.n, function (v) { src.n = v; renderPareto(); }, l.cat + " defects"), bar,
+        fmt(l.dpmo), pct(l.share), pct(l.cum), pill(l.vital ? "Vital Few" : "Other", l.vital)]));
+    });
+    t.appendChild(row(["Total", fmt(r.total), "", fmt(r.dpmo), "100.0%", "", r.vitalCount + " Vital Few Categories"], "total"));
+  }
+
+  function renderBridge() {
+    var b = data.bridge, c = calcBridge(b);
+    fill($("bridgeParams"), [
+      h("label", {}, [h("span", { text: "Target" }), numInput(b.target, function (v) { b.target = v; renderBridge(); }, "Target")]),
+      h("label", {}, [h("span", { text: "Actual" }), numInput(b.actual, function (v) { b.actual = v; renderBridge(); }, "Actual")])
+    ]);
+    fill($("bridgeKpis"), [
+      kpi("Total Variance", signed(c.variance, 1), c.variance >= 0 ? "ok" : "bad"),
+      kpi("% to Target", pct(c.pctToTarget)),
+      kpi("Unexplained", signed(c.unexplained, 1)),
+      kpi("Bridge Status", c.status, c.status === "Balanced" ? "ok" : "bad")
+    ]);
+    var t = $("bridgeTable");
+    fill(t, [head(["Driver / Event", "Impact (UPH)", "% of Variance"])]);
+    b.rows.forEach(function (d, i) {
+      t.appendChild(row([d.driver, numInput(d.impact, function (v) { d.impact = v; renderBridge(); }, d.driver + " impact"), pct(c.shares[i])]));
+    });
+    t.appendChild(row(["Explained by drivers", signed(c.explained, 1), pct(div(c.explained, c.variance))], "total"));
+    $("bridgeCallout").textContent = bridgeCallout(b, c);
+  }
+
+  function renderWhatIf() {
+    var w = data.whatif, r = calcWhatIf(w);
+    function p(label, key, suffix) {
+      return h("label", {}, [h("span", { text: label + (suffix || "") }), numInput(w[key], function (v) { w[key] = v; renderWhatIf(); }, label)]);
+    }
+    fill($("whatifParams"), [p("Shift length (hrs)", "hours"), p("Volume shock", "shock", " %"), p("Absenteeism baseline", "baseline", " %"), p("Capacity buffer", "buffer", " %")]);
+    fill($("whatifKpis"), [
+      kpi("Planned / Actual HC", r.planned + " / " + r.actual),
+      kpi("Call-Out Rate", pct(r.callRate) + " (" + signed(r.vsBaseline * 100, 1) + " pts)"),
+      kpi("Backlog / Surplus (units)", signed(r.backlog, 0), r.backlog >= 0 ? "ok" : "bad"),
+      kpi("Hours Gap", signed(r.hoursGap, 1), r.hoursGap <= 0 ? "ok" : "bad"),
+      kpi("Recommended Action", r.action, "action " + ( r.action === "Hold / Rebalance Internal" ? "ok" : "bad")),
+      kpi("Playbook Tier", r.tier.split(":")[0], r.callRate < 0.06 ? "ok" : "bad")
+    ]);
+    var t = $("whatifTable");
+    fill(t, [head(["Process Path", "Planned HC", "Call-Outs", "Labor Share +/-", "Effective HC", "Target UPH", "Planned Vol", "Adjusted Vol", "Capacity", "Unit Gap", "Status"])]);
+    w.rows.forEach(function (d, i) {
+      var l = r.lines[i];
+      t.appendChild(row([d.path,
+        numInput(d.planned, function (v) { d.planned = v; renderWhatIf(); }, d.path + " planned HC"),
+        numInput(d.calls, function (v) { d.calls = v; renderWhatIf(); }, d.path + " call-outs"),
+        numInput(d.share, function (v) { d.share = v; renderWhatIf(); }, d.path + " labor share"),
+        fmt(l.eff), numInput(d.uph, function (v) { d.uph = v; renderWhatIf(); }, d.path + " target UPH"),
+        numInput(d.vol, function (v) { d.vol = v; renderWhatIf(); }, d.path + " planned volume"),
+        fmt(l.adj), fmt(l.cap), signed(l.gap, 0), pill(l.short ? "SHORTFALL" : "On Track", !l.short)]));
+    });
+    t.appendChild(row(["Total / Area", r.planned, r.calls, "", r.eff, "", "", fmt(r.volume), fmt(r.capacity), signed(r.backlog, 0), pill(r.net, r.backlog >= 0)], "total"));
+  }
+
+  function renderAll() { renderRate(); renderPareto(); renderBridge(); renderWhatIf(); }
+
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      Array.prototype.forEach.call(document.querySelectorAll("section.panel"), function (s) { s.classList.toggle("on", s.id === b.dataset.tab); });
+    });
+  });
+  $("reset").addEventListener("click", function () { data = JSON.parse(JSON.stringify(DEFAULTS)); renderAll(); });
+
+  window.OpsFloor = { calcRate: calcRate, calcPareto: calcPareto, calcBridge: calcBridge, calcWhatIf: calcWhatIf, bridgeCallout: bridgeCallout, DEFAULTS: DEFAULTS };
+  renderAll();
+})();
+</script>
+</body>
+</html>
