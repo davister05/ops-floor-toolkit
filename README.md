@@ -1,8 +1,8 @@
 # 📊 Ops Floor Toolkit
 
-**Shift operations templates and a zero-dependency browser demo for frontline operations leaders**, built by [Terry Davis](https://github.com/<GITHUB_USERNAME>).
+**Shift operations templates and a zero-dependency browser demo for frontline operations leaders**, built by [Terry Davis](https://github.com/davister05).
 
-**▶ Live demo:** [https://<GITHUB_USERNAME>.github.io/ops-floor-toolkit/](https://<GITHUB_USERNAME>.github.io/ops-floor-toolkit/)
+**▶ Live demo:** [https://davister05.github.io/ops-floor-toolkit/](https://davister05.github.io/ops-floor-toolkit/)
 
 > EXAMPLE DATA — every number in the workbooks and the demo is an illustrative placeholder, not real site data.
 
@@ -59,8 +59,8 @@ Repo **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**.
 
 ## Related
 
-- [lean-multi-agent-os](https://github.com/<GITHUB_USERNAME>/lean-multi-agent-os) — Lean operating system for AI agent teams
-- [voice-handoff-ux-demo](https://github.com/<GITHUB_USERNAME>/voice-handoff-ux-demo) — direct voice-to-bot handoff prototype
+- [lean-multi-agent-os](https://github.com/davister05/lean-multi-agent-os) — Lean operating system for AI agent teams
+- [voice-handoff-ux-demo](https://github.com/davister05/voice-handoff-ux-demo) — direct voice-to-bot handoff prototype
 
 ## License
 
