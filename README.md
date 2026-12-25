@@ -14,7 +14,7 @@
 
 | Workbook | Tabs | Use |
 |---|---|---|
-| [AM_Analytics_Toolkit.xlsx](workbooks/AM_Analytics_Toolkit.xlsx) | Start Here · Shift Rate & Labor · Pareto & DPMO · Metric Bridge · CI Impact & Wins Log | Per-shift and weekly rate, labor, quality, variance, and continuous-improvement tracking |
+| [Shift_Operations_Analytics_Toolkit.xlsx](workbooks/Shift_Operations_Analytics_Toolkit.xlsx) | Start Here · Shift Rate & Labor · Pareto & DPMO · Metric Bridge · CI Impact & Wins Log | Per-shift and weekly rate, labor, quality, variance, and continuous-improvement tracking |
 | [Shift_WhatIf_Model.xlsx](workbooks/Shift_WhatIf_Model.xlsx) | What-If Simulator · Cross-Training Matrix · Call-Out Playbook | Model call-outs, volume shock, and labor share before the shift starts |
 
 - **Blue cells are inputs**; black cells are formulas. No macros, no VBA, no external links.
@@ -65,7 +65,9 @@ Repo **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**.
 
 ## License
 
-MIT © 2026 Terry Davis. Not affiliated with or endorsed by Amazon; terminology reflects common fulfillment-center operations usage.
+MIT © 2026 Terry Davis.
+
+Independent personal project. Not affiliated with or endorsed by any employer.
 ---
 
 ### Need a Custom Tool or Automation Like This?
