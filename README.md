@@ -27,6 +27,7 @@ The same logic as the workbooks, running in any browser with no install:
 
 | Tab | Shows |
 |---|---|
+| **Top-3 Shift Checklist** | Three editable, checkable shift priorities with Safety / Quality / Delivery / Flow tags, Pre-Shift / Mid-Shift / Handoff presets, phone auto-save, Copy Handoff, and Reset Shift |
 | **Shift Rate & Labor** | Planned vs. actual hours, labor variance, blended UPH vs. target, indirect labor % |
 | **Pareto & DPMO** | Defect totals, DPMO vs. target, yield, cumulative %, 80/20 vital-few flags, bar chart |
 | **Metric Bridge** | Variance decomposition by driver, reconciliation check, auto-generated stand-up callout |
