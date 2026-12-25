@@ -62,7 +62,7 @@ near("bridge explained", b.explained, -6.5);
 near("bridge unexplained", b.unexplained, 0);
 near("bridge status", b.status, "Balanced");
 near("bridge callout", O.bridgeCallout(D.bridge, b),
-  "[Week 12 - Example] Pack Singles UPH: Actual 83.5 vs. Target 90.0 (-6.5 variance, 92.8% to target). Top driver: SLAM Line 2 Conveyor Jam (22 min) (-3.2). Bridge status: Balanced.");
+  "[Week 12 - Example] Pack Singles UPH: Actual 83.5 vs. Target 90.0 (-6.5 variance, 92.8% to target). Top driver: Scan Line 2 Conveyor Jam (22 min) (-3.2). Bridge status: Balanced.");
 
 const w = O.calcWhatIf(D.whatif);
 near("what-if planned HC", w.planned, 106);
