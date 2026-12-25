@@ -65,3 +65,10 @@ Repo **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**.
 ## License
 
 MIT © 2026 Terry Davis. Not affiliated with or endorsed by Amazon; terminology reflects common fulfillment-center operations usage.
+---
+
+### Need a Custom Tool or Automation Like This?
+
+Need a custom floor tracker, CSV cleanup script, or 1-page shop SOP tailored to your operation? I build scoped Python data-cleanup scripts, Google Sheets/Zapier/Make automations, KPI dashboards, and lightweight custom web tools with fast 24–48 hr turnaround.
+
+**[View services & book directly on Contra (0% commission) →](https://contra.com/terry_davis_as42l2tr)**
