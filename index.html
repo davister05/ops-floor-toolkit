@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Ops Floor Toolkit: interactive shift rate, Pareto/DPMO, metric bridge and staffing what-if demo.">
+<meta name="description" content="Ops Floor Toolkit: Top-3 shift checklist, shift rate, Pareto/DPMO, metric bridge and staffing what-if demo.">
 <title>Ops Floor Toolkit · Browser Demo</title>
 <style>
   :root { --bg:#0B1220; --card:#14203A; --card2:#1B2A4A; --line:#2C3E63; --text:#FFF; --muted:#C3CEE3;
@@ -19,6 +19,7 @@
   nav button { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
   nav button[aria-pressed="true"] { background: var(--accent); color: #0B1220; border-color: var(--accent); }
   button:focus-visible, input:focus-visible { outline: 4px solid #FFF; outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   section.panel { display: none; }
   section.panel.on { display: block; }
   h2 { font-size: 24px; margin: 4px 0 12px; }
@@ -47,21 +48,85 @@
   .swipe { display: none; color: var(--muted); font-size: 14px; font-weight: 700; margin: -4px 0 8px; }
   @media (max-width: 719px) { .swipe { display: block; } }
   .reset { margin: 10px 0 0; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+
+  html, body { max-width: 100%; overflow-x: hidden; }
+  button, input, select, textarea, label { min-height: 48px; }
+  input[type=number], input[type=text] { min-height: 48px; font-size: 16px; }
+  input[type=number] { width: 108px; }
+  nav button { min-height: 52px; padding: 8px 10px; line-height: 1.15; white-space: normal; }
+  nav button.top3-tab { grid-column: 1 / -1; }
+  @media (min-width: 720px) {
+    nav { grid-template-columns: repeat(5, 1fr); }
+    nav button.top3-tab { grid-column: auto; }
+  }
+  .preset-row, .shift-actions, .tag-row { display: grid; gap: 8px; }
+  .preset-row { grid-template-columns: 1fr; margin: 0 0 12px; }
+  @media (min-width: 520px) { .preset-row { grid-template-columns: repeat(3, 1fr); } }
+  .preset-row button, .shift-actions button, .tag-row button {
+    min-height: 48px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 16px; font-weight: 700;
+    cursor: pointer; padding: 8px 10px;
+  }
+  .preset-row button[aria-pressed="true"], .tag-row button[aria-pressed="true"] {
+    background: var(--accent); color: #0B1220; border-color: var(--accent);
+  }
+  .shift-actions { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+  .shift-actions button.copy { background: var(--accent); color: #0B1220; border-color: var(--accent); }
+  .shift-actions button.copied { background: var(--ok); color: #06281C; border-color: var(--ok); }
+  .priority-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .priority-card.done { border-color: var(--ok); }
+  .priority-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .check-btn {
+    width: 56px; height: 56px; min-width: 56px; min-height: 56px; border-radius: 14px;
+    border: 2px solid var(--line); background: var(--card2); color: var(--text);
+    font: inherit; font-size: 28px; font-weight: 800; cursor: pointer; flex: 0 0 56px;
+  }
+  .check-btn[aria-pressed="true"] { background: var(--ok); color: #06281C; border-color: var(--ok); }
+  .priority-label { font-size: 15px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  .priority-card input[type=text] {
+    width: 100%; min-height: 52px; margin: 0 0 8px; padding: 8px 12px;
+    border-radius: 12px; border: 2px solid #3B82F6; background: #172554; color: #DBEAFE;
+    font: inherit; font-size: 17px; font-weight: 700;
+  }
+  .tag-row { grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 520px) { .tag-row { grid-template-columns: repeat(4, 1fr); } }
+  .saved-note { color: var(--muted); font-size: 14px; font-weight: 700; margin: 8px 0 0; }
+  .reset { min-height: 48px; }
 </style>
 </head>
 <body>
 <main>
   <h1>📊 Ops Floor Toolkit</h1>
-  <p class="sub">Shift rate · Pareto &amp; DPMO · Metric bridge · Staffing what-if — edit any blue cell and everything recalculates.</p>
+  <p class="sub">Top-3 shift checklist · Shift rate · Pareto &amp; DPMO · Metric bridge · Staffing what-if.</p>
   <div class="banner">EXAMPLE DATA — all numbers are illustrative placeholders, not real site data.</div>
   <nav role="group" aria-label="Tools">
-    <button type="button" data-tab="rate" aria-pressed="true">Shift Rate &amp; Labor</button>
+    <button type="button" class="top3-tab" data-tab="top3" aria-pressed="true">Top-3 Shift Checklist</button>
+    <button type="button" data-tab="rate" aria-pressed="false">Shift Rate &amp; Labor</button>
     <button type="button" data-tab="pareto" aria-pressed="false">Pareto &amp; DPMO</button>
     <button type="button" data-tab="bridge" aria-pressed="false">Metric Bridge</button>
     <button type="button" data-tab="whatif" aria-pressed="false">What-If Simulator</button>
   </nav>
 
-  <section class="panel on" id="rate"><h2>Shift Rate &amp; Labor</h2><div class="kpis" id="rateKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="rateTable"></table></div></section>
+  <section class="panel on" id="top3">
+    <h2>Top-3 Shift Checklist</h2>
+    <div class="preset-row" role="group" aria-label="Shift presets">
+      <button type="button" data-preset="pre" aria-pressed="true">Pre-Shift</button>
+      <button type="button" data-preset="mid" aria-pressed="false">Mid-Shift</button>
+      <button type="button" data-preset="handoff" aria-pressed="false">Handoff</button>
+    </div>
+    <div id="top3Cards"></div>
+    <div class="shift-actions">
+      <button type="button" class="copy" id="copyHandoff">Copy Handoff</button>
+      <button type="button" id="resetShift">Reset Shift</button>
+    </div>
+    <p class="saved-note" id="savedNote">Saved on this phone. Refresh keeps the shift.</p>
+    <p class="sr-only" id="copyLive" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="rate"><h2>Shift Rate &amp; Labor</h2><div class="kpis" id="rateKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="rateTable"></table></div></section>
   <section class="panel" id="pareto"><h2>Pareto &amp; DPMO</h2><div class="params" id="paretoParams"></div><div class="kpis" id="paretoKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="paretoTable"></table></div></section>
   <section class="panel" id="bridge"><h2>Metric Bridge &amp; Stand-Up Callout</h2><div class="params" id="bridgeParams"></div><div class="kpis" id="bridgeKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="bridgeTable"></table></div><div class="callout" id="bridgeCallout"></div></section>
   <section class="panel" id="whatif"><h2>Shift Staffing &amp; Call-Out What-If</h2><div class="params" id="whatifParams"></div><div class="kpis" id="whatifKpis"></div><p class="swipe">↔ Swipe the table sideways to see every column.</p><div class="wrap"><table id="whatifTable"></table></div></section>
@@ -320,7 +385,182 @@
     t.appendChild(row(["Total / Area", r.planned, r.calls, "", r.eff, "", "", fmt(r.volume), fmt(r.capacity), signed(r.backlog, 0), pill(r.net, r.backlog >= 0)], "total"));
   }
 
-  function renderAll() { renderRate(); renderPareto(); renderBridge(); renderWhatIf(); }
+
+  // ---------- Top-3 Shift Checklist ----------
+  var TOP3_KEY = "ops-floor-top3-v1";
+  var PRESETS = {
+    pre: [
+      { text: "Start-up SQD check", tag: "Safety" },
+      { text: "Staffing & stations", tag: "Flow" },
+      { text: "Bottleneck watch", tag: "Delivery" }
+    ],
+    mid: [
+      { text: "Pacing vs plan", tag: "Delivery" },
+      { text: "Safety walk", tag: "Safety" },
+      { text: "Barrier clear", tag: "Flow" }
+    ],
+    handoff: [
+      { text: "Open carryovers", tag: "Flow" },
+      { text: "Volume/rate status", tag: "Delivery" },
+      { text: "Next-shift callout", tag: "Quality" }
+    ]
+  };
+  var TAGS = ["Safety", "Quality", "Delivery", "Flow"];
+
+  function blankShift(preset) {
+    var src = PRESETS[preset] || PRESETS.pre;
+    return {
+      preset: preset || "pre",
+      items: src.map(function (x) { return { text: x.text, tag: x.tag, done: false }; })
+    };
+  }
+
+  function loadShift() {
+    try {
+      var raw = window.localStorage && window.localStorage.getItem(TOP3_KEY);
+      if (!raw) return blankShift("pre");
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items) || parsed.items.length !== 3) return blankShift("pre");
+      return {
+        preset: PRESETS[parsed.preset] ? parsed.preset : "",
+        items: parsed.items.map(function (it) {
+          return {
+            text: String(it && it.text || "").slice(0, 80),
+            tag: TAGS.indexOf(it && it.tag) >= 0 ? it.tag : "",
+            done: !!(it && it.done)
+          };
+        })
+      };
+    } catch (e) {
+      return blankShift("pre");
+    }
+  }
+
+  function saveShift() {
+    try {
+      if (window.localStorage) window.localStorage.setItem(TOP3_KEY, JSON.stringify(shift));
+    } catch (e) {}
+  }
+
+  var shift = loadShift();
+
+  function handoffText() {
+    return shift.items.map(function (it, i) {
+      var mark = it.done ? "Done" : "Open";
+      var tag = it.tag ? " · " + it.tag : "";
+      var text = (it.text || "").trim() || "—";
+      return (i + 1) + ". [" + mark + "] " + text + tag;
+    }).join("\n");
+  }
+
+  function renderTop3() {
+    var host = $("top3Cards");
+    if (!host) return;
+    host.innerHTML = "";
+    shift.items.forEach(function (it, i) {
+      var card = h("article", { class: "priority-card" + (it.done ? " done" : "") });
+      var top = h("div", { class: "priority-top" });
+      var check = h("button", {
+        type: "button",
+        class: "check-btn",
+        "aria-pressed": String(!!it.done),
+        "aria-label": "Mark priority " + (i + 1) + (it.done ? " open" : " done")
+      });
+      check.textContent = it.done ? "✓" : "";
+      check.addEventListener("click", function () {
+        it.done = !it.done;
+        saveShift();
+        renderTop3();
+      });
+      top.appendChild(check);
+      top.appendChild(h("div", { class: "priority-label", text: "Priority " + (i + 1) }));
+      card.appendChild(top);
+
+      var input = h("input", {
+        type: "text",
+        value: it.text,
+        maxlength: "80",
+        "aria-label": "Priority " + (i + 1) + " text"
+      });
+      input.value = it.text;
+      input.addEventListener("input", function () {
+        it.text = input.value;
+        saveShift();
+      });
+      card.appendChild(input);
+
+      var tags = h("div", { class: "tag-row", role: "group", "aria-label": "Priority " + (i + 1) + " status tag" });
+      TAGS.forEach(function (tag) {
+        var b = h("button", { type: "button", "aria-pressed": String(it.tag === tag) });
+        b.textContent = tag;
+        b.addEventListener("click", function () {
+          it.tag = it.tag === tag ? "" : tag;
+          saveShift();
+          renderTop3();
+        });
+        tags.appendChild(b);
+      });
+      card.appendChild(tags);
+      host.appendChild(card);
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === shift.preset));
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+    b.addEventListener("click", function () {
+      shift = blankShift(b.getAttribute("data-preset"));
+      saveShift();
+      renderTop3();
+    });
+  });
+
+  var copyBtn = $("copyHandoff");
+  if (copyBtn && copyBtn.addEventListener) {
+    copyBtn.addEventListener("click", function () {
+      var text = handoffText();
+      function done() {
+        copyBtn.textContent = "Copied!";
+        copyBtn.classList.add("copied");
+        var live = $("copyLive");
+        if (live) live.textContent = "Copied!";
+        setTimeout(function () {
+          copyBtn.textContent = "Copy Handoff";
+          copyBtn.classList.remove("copied");
+        }, 1600);
+      }
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  var resetShiftBtn = $("resetShift");
+  if (resetShiftBtn && resetShiftBtn.addEventListener) {
+    resetShiftBtn.addEventListener("click", function () {
+      shift = blankShift("pre");
+      saveShift();
+      renderTop3();
+    });
+  }
+
+  function renderAll() { renderRate(); renderPareto(); renderBridge(); renderWhatIf(); renderTop3(); }
 
   Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
     b.addEventListener("click", function () {
